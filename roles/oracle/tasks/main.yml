@@ -1,0 +1,32 @@
+---
+# ----------------------------------------------------------------------------------------------------------------------
+# Create or refresh a clone DB on clone host using DB data volumes cloned from Data Guard standby 
+# ----------------------------------------------------------------------------------------------------------------------
+- block:
+    - name: Mount cloned DB volumes on clone host
+      include_tasks: ora_vol_mount.yml
+      tags:
+        - ora_mount_points
+        - ora_vols_mount
+        - ora_bkup_mount
+
+    - name: Convert clone DB vol and recover DB
+      include_tasks: ora_clone_convert.yml
+      tags:
+        - ora_init_adump
+        - ora_init_copy
+        - ora_convert_sql
+        - ora_clone_convert
+        - ora_clone_rename
+        - ora_clone
+
+    - name: Post clone tasks
+      include_tasks: ora_post_clone.yml
+      tags:
+        - ora_clone_adump
+        - ora_dbs_cleanup
+        - ora_init_update
+        - ora_post_sql
+        - ora_oratab
+        - ora_post_clone
+

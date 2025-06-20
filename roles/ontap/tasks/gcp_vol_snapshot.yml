@@ -1,0 +1,66 @@
+---
+# ----------------------------------------------------------------------------------------------------------------------
+# Take GCP DB volumes snapshot for clone refresh
+# ----------------------------------------------------------------------------------------------------------------------
+- block:
+    - name: Login to GCP with service key from cli
+      command: "gcloud auth activate-service-account --key-file {{ key_file }}"
+
+    - name: List an existing snapshot of all DB volumes in sequence if exist
+      command: >
+        gcloud netapp volumes snapshots list --project={{ project_id }} --location={{ location }} --volume={{ item }}
+        --project={{ project_id }}
+        --location={{ location }}
+        --volume={{ item }}
+      with_items:
+        - "{{ data_vols }}"
+      register: chk_snapshot
+      tags:
+        - gcp_snap_dele
+
+    - set_fact:
+        snapchk_err: "{{ snapchk_err | default([]) + [item.stderr] }}"
+      with_items:
+        - "{{ chk_snapshot.results}}"
+      tags:
+        - gcp_snap_dele
+
+    - name: Delete an existing snapshot of all DB volumes in sequence if exist
+      command: >
+        gcloud netapp volumes snapshots delete snapclone-{{ item.0 }}-{{ clone_sid|lower }} --project={{ project_id }} --location={{ location }} --volume={{ item.0 }}
+        --project={{ project_id }}
+        --location={{ location }}
+        --volume={{ item.0 }}
+        --async
+      with_together:
+        - "{{ data_vols }}"
+        - "{{ snapchk_err }}"
+      when: item.1 == ""
+      tags:
+        - gcp_snap_dele
+
+    - name: Pause to allow snapshots delete to complete
+      ansible.builtin.pause:
+        seconds: 25
+      when: snapchk_err[0] == ""
+
+    - name: Take a snapshot of all DB volumes in sequence
+      command: >
+        gcloud netapp volumes snapshots create snapclone-{{ item }}-{{ clone_sid|lower }} --project={{ project_id }} --location={{ location }} --volume={{ item }} 
+        --project={{ project_id }}
+        --location={{ location }} 
+        --volume={{ item }}
+        --async
+      with_items:
+        - "{{ data_vols }}"
+      tags:
+        - gcp_snap_snap
+
+    - name: Pause to allow snapshots to complete
+      ansible.builtin.pause:
+        seconds: 25
+
+  tags:
+    - gcp_snapshot_snap
+      
+# ----------------------------------------------------------------------------------------------------------------------

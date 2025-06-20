@@ -1,0 +1,49 @@
+---
+# ----------------------------------------------------------------------------------------------------------------------
+# Retrieve DB volumes information to set facts needed for snapshot and clone
+# ----------------------------------------------------------------------------------------------------------------------
+- block:
+    - name: Get DB volumes details to set facts
+      command: >
+        gcloud netapp volumes describe {{ item }}  
+        --project={{ project_id }} 
+        --location={{ location }}
+      with_items:
+        - '{{ data_vols }}'
+      register: vol_details
+
+    - set_fact:
+        vollist: "{{ vollist | default([]) + [item.stdout_lines | select('search', 'capacityGib') | first] }}"
+      with_items:
+        - "{{ vol_details.results}}"
+    - debug:
+        msg: "{{ vollist}}"
+
+    - set_fact:
+        volsize: "{{ volsize | default([]) + [ item.split(': ')[1] ] }}"
+      with_items:
+        - "{{ vollist}}"
+
+    - set_fact:
+        spool: "{{ spool | default([]) + [item.stdout_lines | select('search', 'storagePool') | first] }}"
+      with_items:
+        - "{{ vol_details.results}}"
+
+    - set_fact:
+        storage_pool: "{{ storage_pool | default([]) + [ item.split(': ')[1] ] }}"
+      with_items:
+        - "{{ spool }}"
+
+    - set_fact:
+        share: "{{ share | default([]) + [item.stdout_lines | select('search', 'shareName') | first] }}"
+      with_items:
+        - "{{ vol_details.results}}"
+
+    - set_fact:
+        share_name: "{{ share_name | default([]) + [ item.split(': ')[1] ] }}"
+      with_items:
+        - "{{ share }}"
+
+  tags:
+    - gcp_vols_fact
+    - gcp_snapshot_clone

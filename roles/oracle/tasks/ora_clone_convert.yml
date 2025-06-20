@@ -1,0 +1,59 @@
+---
+# Convert cloned DB volumes into a standalone DB
+- block:
+    - name: Create primary DB adump dir on clone host
+      ansible.builtin.file:
+        path: '{{ adump }}'
+        state: directory 
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_init_adump
+
+    - name: Create a starter DB init file on clone host
+      ansible.builtin.template:
+        src: ora_clone_init.tpl
+        dest: "/{{ oracle_home }}/dbs/init{{ clone_sid }}.ora"
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_init_copy
+
+    - name: Copy conversion script to clone host
+      ansible.builtin.template:
+        src: ora_clone_convert.cmd
+        dest: "{{ tmp_dir }}/ora_clone_convert.sql"
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_convert_sql
+
+    - name: Start and activate standby copy as a standalone DB
+      ansible.builtin.shell: |
+        export ORACLE_SID={{ oracle_sid }};export ORACLE_HOME={{ oracle_home }};export PATH=$ORACLE_HOME/bin:$PATH
+        sqlplus -s / as sysdba @{{ tmp_dir }}/ora_clone_convert.sql
+        exit
+      become: true
+      become_user: '{{ oracle_user }}'
+      register: convert 
+      tags:
+        - ora_clone_convert
+
+    - name: Print convert output
+      ansible.builtin.debug:
+        msg: '{{ convert }}'
+      tags:
+        - ora_clone_convert
+
+    - name: Rename standby DB to clone SID
+      ansible.builtin.shell: |
+        export ORACLE_SID={{ oracle_sid }};export ORACLE_HOME={{ oracle_home }};export PATH=$ORACLE_HOME/bin:$PATH
+        nid TARGET=sys/{{ sys_pwd }} DBNAME={{ clone_sid }} PDB=all LOGFILE={{ tmp_dir }}/nid.log
+        exit
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_clone_rename
+
+  tags:
+    - ora_clone

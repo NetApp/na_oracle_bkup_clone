@@ -1,0 +1,30 @@
+---
+# Mount cloned data volumes and asm diskgroups
+- block:
+    - name: Create mount points for NFS file systems
+      ansible.builtin.file:
+        path: "/{{ item }}-{{ clone_sid|lower }}"
+        state: directory
+      become: true
+      with_items:
+        - '{{ data_vols }}'
+      tags:
+        - ora_mount_points
+
+    - name: Mount NFS file systems on Oracle hosts
+      mount:
+        path: "/{{ item.0 }}-{{ clone_sid|lower }}"
+        src: "{{ item.1 }}:/{{ item.0 }}-{{ clone_sid|lower }}"
+        fstype: nfs
+        opts: "rw,bg,hard,vers=3,proto=tcp,timeo=600,rsize=262144,wsize=262144"
+        state: mounted
+      become: true
+      with_together:
+          - '{{ data_vols }}'
+          - '{{ nfs_lifs }}'
+      tags:
+        - ora_vols_mount
+
+  tags:
+    - ora_bkup_mount
+

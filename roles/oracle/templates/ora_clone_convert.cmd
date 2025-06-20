@@ -1,0 +1,13 @@
+startup nomount;
+alter database mount;
+alter system set dg_broker_start = false scope=both;
+alter system set fal_server = '' scope=both;
+alter system set fal_client = '' scope=both;
+alter system set log_archive_config = '' scope=both;
+ALTER DATABASE SET STANDBY DATABASE TO MAXIMIZE PERFORMANCE;
+alter database activate physical standby database;
+alter database open;
+create pfile='{{ oracle_home }}/dbs/init{{ clone_sid }}.ora' from spfile;
+shutdown immediate;
+startup mount;
+exit;

@@ -1,0 +1,17 @@
+---
+# ----------------------------------------------------------------------------------------------------------------------
+# Establish connection to GCP via cli
+# ----------------------------------------------------------------------------------------------------------------------
+- block:
+    - name: Login to GCP with service key from cli
+      command: "gcloud auth activate-service-account --key-file {{ key_file }}"
+
+  tags:
+    - gcp_open_conn
+    - gcp_snap_del
+    - gcp_snap_snap
+    - gcp_snapshot_snap
+    - gcp_vols_fact
+    - gcp_snapshot_clone
+
+

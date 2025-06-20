@@ -1,0 +1,24 @@
+{
+  "location": "{{ item.0 }}",
+  "properties": {
+    "networkFeatures": "Standard",
+    "serviceLevel": "{{ item.2 }}",
+    "creationToken": "{{ item.1 }}-{{ clone_sid|lower }}",
+    "usageThreshold": "{{ item.3 }}",
+    "exportPolicy": {
+      "rules": [
+        {
+          "ruleIndex": 1,
+          "unixReadOnly": false,
+          "unixReadWrite": true,
+          "cifs": false,
+          "nfsv3": true,
+          "nfsv41": false,
+          "allowedClients": "0.0.0.0/0"
+        }
+      ]
+    },
+    "snapshotId": "{{ item.4 }}",
+    "subnetId": "{{ item.5 }}"
+  }
+}

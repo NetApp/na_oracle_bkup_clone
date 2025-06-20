@@ -1,0 +1,66 @@
+---
+- name: Check to drop existing clone sid for refresh
+  hosts: ora_clone
+  gather_facts: True
+  vars_files:
+    - roles/oracle/defaults/main.yml
+    - roles/linux/defaults/main.yml
+    - roles/ontap/defaults/main.yml
+  tasks:
+    - name: Call clone check/drop tasks block 
+      include_role:
+        name: oracle
+        tasks_from: ora_clone_drop.yml
+  tags:
+    - ora_clone_drop
+
+- name: Purge exising clone DB volumes for clone refresh
+  hosts: gcp
+  gather_facts: False
+  vars_files:
+    - roles/ontap/defaults/main.yml
+  tasks:
+    - name: Call gcp volumes purge tasks block
+      include_role:
+        name: ontap
+        tasks_from: gcp_volume_purge.yml
+      when: vol_delete 
+  tags:
+    - gcp_vols_purge
+
+- name: Delete existing snapshot if exist and take a new volume snapshot
+  hosts: gcp
+  gather_facts: False
+  vars_files:
+    - roles/ontap/defaults/main.yml
+  tasks:
+    - name: Call gcp volumes snapshot tasks block
+      include_role:
+        name: ontap
+        tasks_from: gcp_vol_snapshot.yml
+  tags:
+    - gcp_vols_snapshot
+
+- name: Create clone DB volumes from snapshot
+  hosts: gcp
+  gather_facts: False
+  vars_files:
+    - roles/ontap/defaults/main.yml
+    - roles/oracle/defaults/main.yml
+  roles:
+    - role: ontap
+  tags:
+    - gcp_vols_clone
+
+- name: Clone Oracle DB at clone host from backup copy on gcnv 
+  hosts: ora_clone
+  gather_facts: True
+  vars_files:
+    - roles/oracle/defaults/main.yml
+    - roles/linux/defaults/main.yml
+    - roles/ontap/defaults/main.yml
+  roles:
+    - role: oracle
+  tags:
+    - ora_clone_create
+

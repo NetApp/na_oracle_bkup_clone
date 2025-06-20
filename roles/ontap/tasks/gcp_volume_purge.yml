@@ -1,0 +1,19 @@
+---
+# ----------------------------------------------------------------------------------------------------------------------
+# Purge existing GCP volumes for DB clone refresh
+# ----------------------------------------------------------------------------------------------------------------------
+- block:
+    - name: Login to GCP with service key from cli
+      command: "gcloud auth activate-service-account --key-file {{ key_file }}"
+
+    - name: Purge existing cloned GCP DB volumes
+      command: >
+        gcloud netapp volumes delete {{ item }}-{{ clone_sid|lower }}
+        --project={{ project_id }}
+        --location={{ location }}
+        --async
+        --force
+      with_items:
+        - '{{ data_vols }}'
+      
+# ----------------------------------------------------------------------------------------------------------------------

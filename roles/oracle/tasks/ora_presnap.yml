@@ -1,0 +1,23 @@
+# ----------------------------------------------------------------------------------------------------------------------
+# Stage standby Oracle DB in consistent state before taking snapshot
+# ----------------------------------------------------------------------------------------------------------------------
+- block:
+    - name: Copy presnap script to standby host
+      ansible.builtin.template:
+        src: ora_presnap.cmd
+        dest: "{{ tmp_dir }}/ora_presnap.sql"
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_presnap_sql
+
+    - name: Stage standby DB for snapshot
+      ansible.builtin.shell: |
+        export ORACLE_SID={{ oracle_sid }};export ORACLE_HOME={{ oracle_home }};export PATH=$ORACLE_HOME/bin:$PATH
+        sqlplus -s / as sysdba @{{ tmp_dir }}/ora_presnap.sql
+        exit
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_presnap_sql
+

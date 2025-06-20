@@ -1,0 +1,91 @@
+---
+# Post clone and rename tasks
+- block:
+    - name: Create clone DB adump dir on clone host
+      ansible.builtin.file:
+        path: '{{ clone_adump }}'
+        state: directory
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_clone_adump
+
+    - name: Remove source DB init file
+      ansible.builtin.file:
+        path: "{{ oracle_home }}/dbs/init{{ oracle_sid }}.ora"
+        state: absent
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_dbs_cleanup
+
+    - name: Remove dynamic parameters in clone DB init file
+      ansible.builtin.replace: 
+        path: "{{ oracle_home }}/dbs/init{{ clone_sid }}.ora"
+        regexp: '^{{ oracle_sid }}\..*'
+        replace: ''
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_init_update
+
+    - name: Update clone DB name 
+      ansible.builtin.replace:
+        path: "{{ oracle_home }}/dbs/init{{ clone_sid }}.ora"
+        regexp: '^(\*\.db_name=).*'
+        replace: "*.db_name='{{ clone_sid }}'"
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_init_update
+
+    - name: Update clone DB unique name 
+      ansible.builtin.replace:
+        path: "{{ oracle_home }}/dbs/init{{ clone_sid }}.ora"
+        regexp: '^(\*\.db_unique_name=).*'
+        replace: "*.db_unique_name='{{ clone_sid }}'"
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_init_update
+
+    - name: Update clone DB adump
+      ansible.builtin.replace:
+        path: "{{ oracle_home }}/dbs/init{{ clone_sid }}.ora"
+        regexp: '^(\*\.audit_file_dest=).*'
+        replace: "*.audit_file_dest='{{ clone_adump }}'"
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_init_update
+
+    - name: Copy post clone script to clone host
+      ansible.builtin.template:
+        src: ora_post_clone.cmd
+        dest: "{{ tmp_dir }}/ora_post_clone.sql"
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_post_sql
+
+    - name: Reset log, turn off archive mode, open clone DB
+      ansible.builtin.shell: |
+        export ORACLE_SID={{ clone_sid }};export ORACLE_HOME={{ oracle_home }};export PATH=$ORACLE_HOME/bin:$PATH
+        sqlplus -s / as sysdba @{{ tmp_dir }}/ora_post_clone.sql
+        exit
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_post_sql
+
+    - name: Add oratab entry for clone DB
+      ansible.builtin.lineinfile:
+        path: '/etc/oratab'
+        line: '{{ clone_sid }}:{{ oracle_home }}:N'
+      become: true
+      tags:
+        - ora_oratab
+
+  tags:
+    - ora_post_clone
+       

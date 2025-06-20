@@ -1,0 +1,111 @@
+# ----------------------------------------------------------------------------------------------------------------------
+# Check current clone host for any DB that matches clone_sid. Drop the DB if exists for refresh. 
+# ----------------------------------------------------------------------------------------------------------------------
+- block:
+    - name: Check if DB with clone_sid registered in /etc/oratab 
+      ansible.builtin.shell: |
+        if grep -q {{ clone_sid }} /etc/oratab; then
+          echo 'YES'
+        else
+          echo 'NO'
+        fi
+      register: clone_exist
+      become: true
+      become_user: '{{ oracle_user }}'
+      tags:
+        - ora_check_db
+
+    - name: Show the check result
+      ansible.builtin.debug:
+        msg: '{{ clone_exist }}'
+      tags:
+        - ora_check_db
+
+    - name: Copy db drop script to clone host
+      ansible.builtin.template:
+        src: ora_clone_drop.cmd
+        dest: "{{ tmp_dir }}/ora_clone_drop.sql"
+      become: true
+      become_user: '{{ oracle_user }}'
+      when: clone_exist.stdout == "YES"
+      tags:
+        - ora_drop_sql
+
+    - name: Drop existing clone if exist
+      ansible.builtin.shell: |
+        export ORACLE_SID={{ clone_sid }};export ORACLE_HOME={{ oracle_home }};export PATH=$ORACLE_HOME/bin:$PATH
+        sqlplus -s / as sysdba @{{ tmp_dir }}/ora_clone_drop.sql
+        exit
+      when: clone_exist.stdout == 'YES'
+      become: true
+      become_user: '{{ oracle_user }}'
+      ignore_errors: yes
+      tags:
+        - ora_drop_db
+
+    - name: Remove oratab entry for clone DB
+      ansible.builtin.lineinfile:
+        path: '/etc/oratab'
+        line: '{{ clone_sid }}:{{ oracle_home }}:N'
+        state: absent
+      become: true
+      when: clone_exist.stdout == 'YES'
+      tags:
+        - ora_oratab_rm
+
+    - name: Files to delete in dbs directory 
+      ansible.builtin.find:
+        paths: "{{ oracle_home }}/dbs"
+        file_type: any
+      become: yes
+      become_user: "{{ oracle_user }}"
+      when: clone_exist.stdout == 'YES'
+      register: file2delete
+      tags:
+        - ora_del_files
+
+    - name: Clean up Oracle files in dbs dir
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: absent
+      become: true
+      become_user: "{{ oracle_user }}"
+      when: clone_exist.stdout == 'YES'
+      with_items:
+        - "{{ file2delete.files }}"
+      tags:
+        - ora_del_files
+
+    - name: Umount NFS file systems on Oracle hosts
+      mount:
+        path: "/{{ item }}-{{ clone_sid|lower }}"
+        state: absent
+      become: true
+      with_items:
+          - '{{ data_vols }}'
+      tags:
+        - ora_vols_umount
+
+    - name: Clean up fstab entry for nfs mounts
+      ansible.builtin.lineinfile:
+        path: "/etc/fstab"
+        line: "{{ item.1 }}:/{{ item.0 }}-{{ clone_sid|lower }} {{ item.0 }}-{{ clone_sid|lower }} nfs rw,bg,hard,vers=3,proto=tcp,timeo=600,rsize=262144,wsize=262144 0 0"
+        state: absent
+      become: true
+      with_together:
+          - '{{ data_vols }}'
+          - '{{ nfs_lifs }}'
+      tags:
+        - ora_del_files
+
+    - set_fact:
+        vol_delete: "{{ clone_exist.stdout }}"
+      delegate_facts: true
+      delegate_to: "{{ item }}"
+      loop: "{{ groups['gcp'] }}"
+
+    - debug:
+        msg: "{{ clone_exist.stdout }}"
+
+  tags:
+    - ora_clone_drop

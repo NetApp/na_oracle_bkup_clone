@@ -1,0 +1,49 @@
+######################################################################
+###### Oracle DB clone on GCNV user configuration variables     ######
+###### Consolidate all variables from GCNV, linux and oracle    ######
+######                      AJC 04/17/2025                      ######
+######################################################################
+
+############################################
+### ONTAP/GCNV specific config variables ###
+############################################
+
+# GCNV credential
+key_file: /home/admin/google-cloud-sdk/service_key.json
+
+# Cloned DB volumes from standby DB
+project_id: cvs-pm-host-1p
+location: us-east4
+protocol: nfsv3
+bkup_vol: "{{ groups.ora_prod[0] }}-bkup"
+data_vols:
+  - "{{ groups.ora_prod[0] }}-bkup"
+
+nfs_lifs:
+  - 10.165.128.5
+
+nfs_client: 0.0.0.0/0
+
+###########################################
+### Linux env specific config variables ###
+###########################################
+
+
+####################################################
+### DB env specific install and config variables ###
+####################################################
+
+# Primary DB configuration
+oracle_user: oracle
+oracle_base: /u01/app/oracle
+oracle_sid: NTAP
+oracle_home: '{{ oracle_base }}/product/19.0.0/{{ oracle_sid }}'
+adump: '{{ oracle_base }}/admin/{{ db_unique_name }}/adump'
+
+# Clond DB configuration
+clone_sid: NTAPDEV
+sys_pwd: "XXXXXXXX"
+
+# Data Guard mode - MaxAvailability or MaxPerformance
+dg_mode: MaxAvailability
+

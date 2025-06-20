@@ -1,0 +1,28 @@
+---
+# ----------------------------------------------------------------------------------------------------------------------
+# Take a snapshot when DB is in consistent state and create DB clone volumes for clone or clone refresh
+# ----------------------------------------------------------------------------------------------------------------------
+- block:
+    - name: Open a GCP connection via cli
+      include_tasks: gcp_open_conn.yml
+      tags:
+        - gcp_open_conn
+        - gcp_snap_del
+        - gcp_snap_snap
+        - gcp_snapshot_snap
+        - gcp_vols_fact
+        - gcp_snapshot_clone
+
+    - name: Set facts for DB volumes
+      include_tasks: gcp_vol_setfact.yml
+      tags:
+        - gcp_vols_fact
+        - gcp_snapshot_clone
+
+    - name: Clone DB volumes from snapshots
+      include_tasks: gcp_vol_snapclone.yml
+      tags:
+        - gcp_snapshot_clone
+
+
+# ----------------------------------------------------------------------------------------------------------------------

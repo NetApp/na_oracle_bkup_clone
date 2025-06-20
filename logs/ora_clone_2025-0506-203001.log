@@ -1,0 +1,109 @@
+Begin Oracle standby DB clone or refresh at 2025-0506-203001
+
+PLAY [Check to drop existing clone sid for refresh] ****************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [orac]
+
+TASK [Call clone check/drop tasks block] ***************************************
+
+TASK [oracle : Check if DB with clone_sid registered in /etc/oratab] ***********
+changed: [orac]
+
+TASK [oracle : Show the check result] ******************************************
+ok: [orac] => {
+    "msg": {
+        "changed": true,
+        "cmd": "if grep -q NTAPDEV /etc/oratab; then\n  echo 'YES'\nelse\n  echo 'NO'\nfi\n",
+        "delta": "0:00:00.005526",
+        "end": "2025-05-07 00:30:08.082625",
+        "failed": false,
+        "msg": "",
+        "rc": 0,
+        "start": "2025-05-07 00:30:08.077099",
+        "stderr": "",
+        "stderr_lines": [],
+        "stdout": "NO",
+        "stdout_lines": [
+            "NO"
+        ]
+    }
+}
+
+TASK [oracle : Copy db drop script to clone host] ******************************
+skipping: [orac]
+
+TASK [oracle : Drop existing clone if exist] ***********************************
+skipping: [orac]
+
+TASK [oracle : Remove oratab entry for clone DB] *******************************
+skipping: [orac]
+
+TASK [oracle : Drop asm diskgroup] *********************************************
+skipping: [orac] => (item=DATA) 
+skipping: [orac] => (item=LOGS) 
+skipping: [orac]
+
+TASK [oracle : Files to delete in dbs directory] *******************************
+skipping: [orac]
+
+TASK [oracle : Clean up Oracle files in dbs dir] *******************************
+skipping: [orac]
+
+TASK [oracle : Umount NFS file systems on Oracle hosts] ************************
+ok: [orac] => (item=oras-u02)
+ok: [orac] => (item=oras-u03)
+ok: [orac] => (item=oras-u04)
+ok: [orac] => (item=oras-u05)
+ok: [orac] => (item=oras-u06)
+ok: [orac] => (item=oras-u07)
+ok: [orac] => (item=oras-u08)
+
+TASK [oracle : Clean up fstab entry for nfs mounts] ****************************
+ok: [orac] => (item=['oras-u02', '10.165.128.197'])
+ok: [orac] => (item=['oras-u03', '10.165.128.196'])
+ok: [orac] => (item=['oras-u04', '10.165.128.197'])
+ok: [orac] => (item=['oras-u05', '10.165.128.197'])
+ok: [orac] => (item=['oras-u06', '10.165.128.197'])
+ok: [orac] => (item=['oras-u07', '10.165.128.197'])
+ok: [orac] => (item=['oras-u08', '10.165.128.197'])
+
+TASK [oracle : set_fact] *******************************************************
+ok: [orac -> localhost] => (item=localhost)
+
+TASK [oracle : debug] **********************************************************
+ok: [orac] => {
+    "msg": "NO"
+}
+
+PLAY [Purge exising clone DB volumes for clone refresh] ************************
+
+TASK [Call gcp volumes purge tasks block] **************************************
+skipping: [localhost]
+
+PLAY [Stage standby DB for consistent snapshot] ********************************
+
+TASK [Gathering Facts] *********************************************************
+ok: [oras]
+
+TASK [Call presnap tasks block before snapshot] ********************************
+
+TASK [oracle : Copy presnap script to standby host] ****************************
+ok: [oras]
+
+TASK [oracle : Stage standby DB for snapshot] **********************************
+changed: [oras]
+
+PLAY [Delete existing snapshot if exist and take a new volume snapshot] ********
+
+TASK [Call gcp volumes snapshot tasks block] ***********************************
+
+TASK [ontap : Login to GCP with service key from cli] **************************
+fatal: [localhost]: FAILED! => {"ansible_facts": {"discovered_interpreter_python": "/usr/libexec/platform-python"}, "changed": false, "cmd": "gcloud auth activate-service-account --key-file /home/admin/google-cloud-sdk/service_key.json", "msg": "[Errno 2] No such file or directory: b'gcloud': b'gcloud'", "rc": 2, "stderr": "", "stderr_lines": [], "stdout": "", "stdout_lines": []}
+
+PLAY RECAP *********************************************************************
+localhost                  : ok=0    changed=0    unreachable=0    failed=1    skipped=1    rescued=0    ignored=0   
+orac                       : ok=7    changed=1    unreachable=0    failed=0    skipped=6    rescued=0    ignored=0   
+oras                       : ok=3    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+
+End Oracle standby DB clone or refresh at 2025-0506-203053

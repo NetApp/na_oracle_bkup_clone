@@ -1,0 +1,9 @@
+{
+    "name": "{{ item.0 }}/clone_snap_{{ item.2}}-{{ clone_sid|lower }} ",
+    "type": "Microsoft.NetApp/netAppAccounts/capacityPools/Volumes/Snapshots",
+    "location": "{{ location[0] }}",
+    "properties": {
+        "name": "clone_snap_{{ item.2}}-{{ clone_sid|lower }}",
+        "fileSystemId": "{{ item.1 }}"
+    }
+}
