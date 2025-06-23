@@ -17,6 +17,7 @@
         - ora_init_copy
         - ora_convert_sql
         - ora_clone_convert
+        - ora_clone_recover
         - ora_clone_rename
         - ora_clone
 

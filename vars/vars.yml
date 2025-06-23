@@ -15,7 +15,7 @@ key_file: /home/admin/google-cloud-sdk/service_key.json
 project_id: cvs-pm-host-1p
 location: us-east4
 protocol: nfsv3
-bkup_vol: "{{ groups.ora_prod[0] }}-bkup"
+bkup_mnt: /nfsgcnv
 data_vols:
   - "{{ groups.ora_prod[0] }}-bkup"
 
@@ -38,12 +38,9 @@ oracle_user: oracle
 oracle_base: /u01/app/oracle
 oracle_sid: NTAP
 oracle_home: '{{ oracle_base }}/product/19.0.0/{{ oracle_sid }}'
-adump: '{{ oracle_base }}/admin/{{ db_unique_name }}/adump'
+adump: '{{ oracle_base }}/admin/{{ oracle_sid }}/adump'
+db_id: 1379265854
 
 # Clond DB configuration
 clone_sid: NTAPDEV
 sys_pwd: "XXXXXXXX"
-
-# Data Guard mode - MaxAvailability or MaxPerformance
-dg_mode: MaxAvailability
-

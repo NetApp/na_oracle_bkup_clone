@@ -13,7 +13,7 @@
     - name: Create a starter DB init file on clone host
       ansible.builtin.template:
         src: ora_clone_init.tpl
-        dest: "/{{ oracle_home }}/dbs/init{{ clone_sid }}.ora"
+        dest: "/home/{{ oracle_user }}/init{{ oracle_sid }}.ora"
       become: true
       become_user: '{{ oracle_user }}'
       tags:
@@ -22,17 +22,16 @@
     - name: Copy conversion script to clone host
       ansible.builtin.template:
         src: ora_clone_convert.cmd
-        dest: "{{ tmp_dir }}/ora_clone_convert.sql"
+        dest: "{{ tmp_dir }}/ora_clone_convert.cmd"
       become: true
       become_user: '{{ oracle_user }}'
       tags:
         - ora_convert_sql
 
-    - name: Start and activate standby copy as a standalone DB
+    - name: Switch DB to backup copy
       ansible.builtin.shell: |
         export ORACLE_SID={{ oracle_sid }};export ORACLE_HOME={{ oracle_home }};export PATH=$ORACLE_HOME/bin:$PATH
-        sqlplus -s / as sysdba @{{ tmp_dir }}/ora_clone_convert.sql
-        exit
+        rman target / nocatalog @{{ tmp_dir }}/ora_clone_convert.cmd
       become: true
       become_user: '{{ oracle_user }}'
       register: convert 
@@ -44,6 +43,17 @@
         msg: '{{ convert }}'
       tags:
         - ora_clone_convert
+
+    - name: Recover database to last archived log in bkup
+      ansible.builtin.shell: |
+        export ORACLE_SID={{ oracle_sid }};export ORACLE_HOME={{ oracle_home }};export PATH=$ORACLE_HOME/bin:$PATH
+        rman target / nocatalog @{{ tmp_dir }}/ora_clone_convert.cmd
+      become: true
+      become_user: '{{ oracle_user }}'
+      register: convert
+      tags:
+        - ora_clone_recover
+
 
     - name: Rename standby DB to clone SID
       ansible.builtin.shell: |
