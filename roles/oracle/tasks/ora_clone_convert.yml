@@ -44,18 +44,24 @@
       tags:
         - ora_clone_convert
 
-    - name: Recover database to last archived log in bkup
-      ansible.builtin.shell: |
-        export ORACLE_SID={{ oracle_sid }};export ORACLE_HOME={{ oracle_home }};export PATH=$ORACLE_HOME/bin:$PATH
-        rman target / nocatalog @{{ tmp_dir }}/ora_clone_convert.cmd
+    - name: Copy recovery script to clone host
+      ansible.builtin.template:
+        src: ora_clone_recover.cmd
+        dest: "{{ tmp_dir }}/ora_clone_recover.sh"
+        mode: 0755
       become: true
       become_user: '{{ oracle_user }}'
-      register: convert
+      tags:
+        - ora_recover_sql
+
+    - name: Recover database to last scn in archived log from bkup
+      ansible.builtin.shell: "{{ tmp_dir }}/ora_clone_recover.sh" 
+      become: true
+      become_user: '{{ oracle_user }}'
       tags:
         - ora_clone_recover
 
-
-    - name: Rename standby DB to clone SID
+    - name: Rename recovered DB to clone SID
       ansible.builtin.shell: |
         export ORACLE_SID={{ oracle_sid }};export ORACLE_HOME={{ oracle_home }};export PATH=$ORACLE_HOME/bin:$PATH
         nid TARGET=sys/{{ sys_pwd }} DBNAME={{ clone_sid }} PDB=all LOGFILE={{ tmp_dir }}/nid.log

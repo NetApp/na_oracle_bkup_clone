@@ -39,11 +39,11 @@
       tags:
         - ora_init_update
 
-    - name: Update clone DB unique name 
+    - name: Update clone DB controlfile
       ansible.builtin.replace:
         path: "{{ oracle_home }}/dbs/init{{ clone_sid }}.ora"
-        regexp: '^(\*\.db_unique_name=).*'
-        replace: "*.db_unique_name='{{ clone_sid }}'"
+        regexp: '^(\*\.control_files=).*'
+        replace: "*.control_files='{{ ora_data }}/{{ clone_sid }}.ctl'"
       become: true
       become_user: '{{ oracle_user }}'
       tags:

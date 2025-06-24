@@ -16,6 +16,8 @@ project_id: cvs-pm-host-1p
 location: us-east4
 protocol: nfsv3
 bkup_mnt: /nfsgcnv
+ora_data: '{{ bkup_mnt }}/oracopy'
+ora_logs: '{{ bkup_mnt }}/archlog'
 data_vols:
   - "{{ groups.ora_prod[0] }}-bkup"
 
@@ -43,4 +45,4 @@ db_id: 1379265854
 
 # Clond DB configuration
 clone_sid: NTAPDEV
-sys_pwd: "XXXXXXXX"
+sys_pwd: "NetApp!23"
