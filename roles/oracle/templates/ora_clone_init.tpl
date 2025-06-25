@@ -1,11 +1,11 @@
 *.audit_file_dest={{ adump }}
 *.audit_trail='db'
 *.compatible='19.0.0'
-*.control_files=('{{ bkup_mnt }}/oracopy/{{ clone_sid }}.ctl')
+*.control_files=('{{ ora_data }}/{{ clone_sid }}.ctl')
 *.db_block_size=8192
-*.db_create_file_dest='{{ bkup_mnt }}/oracopy/'
+*.db_create_file_dest='{{ ora_data }}/'
 *.db_name='NTAP'
-*.db_recovery_file_dest='{{ bkup_mnt }}/archlog/'
+*.db_recovery_file_dest='{{ ora_logs }}/'
 *.db_recovery_file_dest_size=85899345920
 *.diagnostic_dest='{{ oracle_base }}'
 *.enable_pluggable_database=true

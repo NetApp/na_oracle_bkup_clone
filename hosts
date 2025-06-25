@@ -3,7 +3,7 @@
 orap ansible_host=35.212.10.122 ansible_ssh_private_key_file=oras.pem
 
 [ora_clone]
-orac ansible_host=35.212.11.123 ansible_ssh_private_key_file=orac.pem
+orac ansible_host=35.212.1.75 ansible_ssh_private_key_file=orac.pem
 
 [gcp]
 localhost ansible_connection=local

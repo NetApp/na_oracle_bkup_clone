@@ -16,14 +16,14 @@ $ORACLE_HOME/bin/sqlplus -s "/ as sysdba" <<!>> recover.log
      set echo off
      set verify off
      spool {{ tmp_dir }}/rename_log.sql
-     select 'alter database rename file',''''||member||'''', 'to '||''''||'{{ bkup_mnt }}/oracopy/'||REGEXP_REPLACE(member,'^[^a-z]+')||''''||';' from v\$logfile
+     select 'alter database rename file',''''||member||'''', 'to '||''''||'{{ ora_data }}/'||REGEXP_REPLACE(member,'^[^a-z]+')||''''||';' from v\$logfile
      /
      spool off
      @{{ tmp_dir }}/rename_log.sql
      exit;
 !
 
-export last_scn=`$ORACLE_HOME/bin/sqlplus -s "/ as sysdba" <<!!>> recover.log
+export last_scn=`$ORACLE_HOME/bin/sqlplus -s "/ as sysdba" <<!!
      whenever sqlerror exit SQL.SQLCODE
      set pagesize 0
      set head off
@@ -40,7 +40,7 @@ $ORACLE_HOME/bin/sqlplus -s "/ as sysdba" <<!!!>> recover.log
      recover automatic database until change $last_scn using backup controlfile;
      alter database open resetlogs;
      shutdown immediate;
-     startup mount pfile='/home/oracle/{{ oracle_sid }}';
+     startup mount pfile='/home/oracle/init{{ oracle_sid }}.ora';
      exit;
 !!!
 

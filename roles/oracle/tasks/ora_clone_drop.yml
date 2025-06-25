@@ -78,23 +78,24 @@
 
     - name: Umount NFS file systems on Oracle hosts
       mount:
-        path: "/{{ item }}-{{ clone_sid|lower }}"
+        path: "{{ item }}"
         state: absent
       become: true
       with_items:
-          - '{{ data_vols }}'
+          - '{{ bkup_mnt }}'
       tags:
         - ora_vols_umount
 
     - name: Clean up fstab entry for nfs mounts
       ansible.builtin.lineinfile:
         path: "/etc/fstab"
-        line: "{{ item.1 }}:/{{ item.0 }}-{{ clone_sid|lower }} {{ item.0 }}-{{ clone_sid|lower }} nfs rw,bg,hard,vers=3,proto=tcp,timeo=600,rsize=262144,wsize=262144 0 0"
+        line: "{{ item.1 }}:/{{ item.0 }}-{{ clone_sid|lower }} {{ item.2 }} nfs rw,bg,hard,vers=3,proto=tcp,timeo=600,rsize=262144,wsize=262144 0 0"
         state: absent
       become: true
       with_together:
           - '{{ data_vols }}'
           - '{{ nfs_lifs }}'
+          - '{{ bkup_mnt }}'
       tags:
         - ora_del_files
 
