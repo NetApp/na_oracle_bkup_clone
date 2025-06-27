@@ -1,7 +1,7 @@
 ######################################################################
 ###### Oracle DB clone on GCNV user configuration variables     ######
 ###### Consolidate all variables from GCNV, linux and oracle    ######
-######                      AJC 04/17/2025                      ######
+######                      AJC 06/27/2025                      ######
 ######################################################################
 
 ############################################
@@ -45,4 +45,4 @@ db_id: 1379265854
 
 # Clond DB configuration
 clone_sid: NTAPDEV
-sys_pwd: "NetApp!23"
+sys_pwd: "XXXXXXXX"

@@ -15,5 +15,8 @@
         --force
       with_items:
         - '{{ data_vols }}'
-      
+
+    - name: Pause to allow volume purge to complete
+      ansible.builtin.pause:
+        seconds: 25
 # ----------------------------------------------------------------------------------------------------------------------

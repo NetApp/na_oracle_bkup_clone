@@ -3,7 +3,7 @@
 - block:
     - name: Create mount points for NFS file systems
       ansible.builtin.file:
-        path: "/{{ bkup_mnt }}"
+        path: "{{ bkup_mnt }}"
         state: directory
       become: true
       tags:
@@ -11,7 +11,7 @@
 
     - name: Mount NFS file systems on Oracle hosts
       mount:
-        path: "/{{ bkup_mnt }}"
+        path: "{{ bkup_mnt }}"
         src: "{{ item.1 }}:/{{ item.0 }}-{{ clone_sid|lower }}"
         fstype: nfs
         opts: "rw,bg,hard,vers=3,proto=tcp,timeo=600,rsize=262144,wsize=262144"
